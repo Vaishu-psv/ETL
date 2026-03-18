@@ -1,0 +1,22 @@
+CREATE TABLE abc_sales_summary (
+    product VARCHAR(50),
+    order_date DATE,
+    total_orders BIGINT,
+    total_quantity BIGINT,
+    total_revenue BIGINT
+);
+
+
+
+COPY abc_sales_summary
+FROM 's3://aggregated-abc-sales-data/output/'
+IAM_ROLE 'arn:aws:iam::597308078231:role/s3-jenkins-redshift'
+FORMAT AS PARQUET;
+
+
+
+
+
+
+
+select * from abc_sales_summary

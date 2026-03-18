@@ -1,0 +1,34 @@
+import sys
+from pyspark.context import SparkContext
+from pyspark.sql import functions as F
+from awsglue.context import GlueContext
+
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+
+# Load data
+df = glueContext.create_dynamic_frame.from_catalog(
+    database="abc-sales-db",
+    table_name="processed_abc_sales_data"
+).toDF()
+
+print("Input count:", df.count())
+
+# Transform
+df = df.withColumn("order_date", F.to_date("order_date"))
+
+agg_df = df.groupBy("product", "order_date").agg(
+    F.count("order_id").alias("total_orders"),
+    F.sum("quantity").alias("total_quantity"),
+    F.sum("total_sales").alias("total_revenue")
+)
+
+print("Agg count:", agg_df.count())
+
+# Write output
+output_path = "s3://aggregated-abc-sales-data/output/"
+
+print("Writing to:", output_path)
+
+agg_df.write.mode("append").parquet("s3://aggregated-abc-sales-data/output/")
